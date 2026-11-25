@@ -1,7 +1,23 @@
-import { type ReactNode, useCallback, useMemo, useEffect, useRef } from "react";
+import { type ReactNode, useCallback, useMemo, useEffect, useRef, useState } from "react";
+import { useLocation } from "react-router-dom";
 import { useAppConfig } from "@/config/hooks";
+import { WallpaperPreviewContext } from "@/contexts/WallpaperPreviewContext";
 import { useIsMobile } from "@/hooks/useMobile";
 import { useTheme } from "@/hooks/useTheme";
+import { WallpaperPreview } from "./WallpaperPreview";
+
+function getLibraryKind(value: string): "pc" | "pe" | null {
+  if (!value) return null;
+  try {
+    const url = new URL(value, window.location.href);
+    if (url.hostname !== "pic.ollamafrp.dpdns.org" || url.search) return null;
+    if (["/pc", "/pc.php"].includes(url.pathname)) return "pc";
+    if (["/pe", "/pe.php"].includes(url.pathname)) return "pe";
+  } catch {
+    return null;
+  }
+  return null;
+}
 
 const hashString = (value: string) => {
   let hash = 2166136261;
@@ -45,6 +61,10 @@ export function DynamicContent({ children }: { children: ReactNode }) {
   const config = useAppConfig();
   const isMobile = useIsMobile();
   const { appearance } = useTheme();
+  const { pathname } = useLocation();
+  const [resolvedWallpaper, setResolvedWallpaper] = useState<{ source: string; url: string }>();
+  const [preview, setPreview] = useState({ image: "", open: false });
+  const returnFocus = useRef<HTMLElement | null>(null);
 
   // 缓存随机选择的背景 URL，避免每次父组件重渲染时重新随机导致背景闪烁
   const cachedUrlsRef = useRef<Record<string, string>>({});
@@ -95,6 +115,65 @@ export function DynamicContent({ children }: { children: ReactNode }) {
       : getUrlFromConfig(bgImage);
   }, [bgImage, bgImageMobile, isMobile, getUrlFromConfig, backgroundMode]);
 
+  const libraryKind = getLibraryKind(imageUrl);
+  useEffect(() => {
+    if (!libraryKind) return;
+    const request = new AbortController();
+    const resolveWallpaper = async () => {
+      try {
+        const response = await fetch(`/wallpaper-api/v1/random?kind=${libraryKind}`, {
+          method: "HEAD",
+          cache: "no-store",
+          signal: request.signal,
+        });
+        const url = new URL(response.url);
+        if (!response.ok || url.origin !== window.location.origin ||
+            !url.pathname.startsWith(`/wallpaper-api/v1/files/${libraryKind}/`) ||
+            !response.headers.get("content-type")?.startsWith("image/")) {
+          throw new Error("Wallpaper picker did not return an image");
+        }
+        if (!request.signal.aborted) setResolvedWallpaper({ source: imageUrl, url: url.href });
+      } catch {
+        if (!request.signal.aborted) setResolvedWallpaper({ source: imageUrl, url: "" });
+      }
+    };
+    void resolveWallpaper();
+    return () => request.abort();
+  }, [libraryKind, imageUrl]);
+
+  const matchingWallpaper = resolvedWallpaper?.source === imageUrl ? resolvedWallpaper : undefined;
+  const displayImage = libraryKind ? (matchingWallpaper ? matchingWallpaper.url || imageUrl : "") : imageUrl;
+  const previewImage = libraryKind ? matchingWallpaper?.url : imageUrl;
+  const previewOpen = pathname === "/" && preview.open;
+  const backgroundImage = previewOpen ? preview.image : displayImage;
+
+  const showPreview = useCallback(() => {
+    if (!previewImage) return;
+    try {
+      const url = new URL(previewImage, window.location.href);
+      if (!["http:", "https:"].includes(url.protocol)) return;
+      returnFocus.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+      setPreview({ image: previewImage, open: true });
+    } catch {
+      return;
+    }
+  }, [previewImage]);
+
+  const closePreview = useCallback(() => {
+    setPreview((current) => current.open ? { ...current, open: false } : current);
+  }, []);
+
+  useEffect(() => {
+    if (pathname !== "/") closePreview();
+  }, [pathname, closePreview]);
+
+  useEffect(() => {
+    if (!previewOpen && returnFocus.current) {
+      returnFocus.current.focus({ preventScroll: true });
+      returnFocus.current = null;
+    }
+  }, [previewOpen]);
+
   const videoUrl = useMemo(() => {
     if (backgroundMode !== "video") return "";
     return isMobile && videoBgUrlMobile
@@ -111,7 +190,7 @@ export function DynamicContent({ children }: { children: ReactNode }) {
     const styles: string[] = [];
 
     styles.push(`--main-width: ${mainWidth}vw;`);
-    styles.push(`--body-background-url: url(${imageUrl});`);
+    styles.push(`--body-background-url: url(${JSON.stringify(backgroundImage)});`);
     styles.push(`--purcarte-blur: ${enableBlur ? blurValue : 0}px;`);
 
     const colors = blurBackgroundColor.split("|").map((color) => color.trim());
@@ -124,7 +203,7 @@ export function DynamicContent({ children }: { children: ReactNode }) {
     }
 
     return `:root { ${styles.join(" ")} }`;
-  }, [mainWidth, enableBlur, blurValue, blurBackgroundColor, imageUrl]);
+  }, [mainWidth, enableBlur, blurValue, blurBackgroundColor, backgroundImage]);
 
   useEffect(() => {
     const imageBackground = document.getElementById("image-background");
@@ -139,9 +218,9 @@ export function DynamicContent({ children }: { children: ReactNode }) {
       if (backgroundMode === "solidColor" && solidColor) {
         imageBackground.style.backgroundImage = "none";
         imageBackground.style.backgroundColor = solidColor;
-      } else if (backgroundMode === "image" && imageUrl) {
+      } else if (backgroundMode === "image" && backgroundImage) {
         imageBackground.style.backgroundColor = "";
-        imageBackground.style.backgroundImage = `url(${imageUrl})`;
+        imageBackground.style.backgroundImage = `url(${JSON.stringify(backgroundImage)})`;
         imageBackground.style.backgroundSize = size;
         imageBackground.style.backgroundPosition = position;
       } else {
@@ -162,7 +241,7 @@ export function DynamicContent({ children }: { children: ReactNode }) {
       }
     }
   }, [
-    imageUrl,
+    backgroundImage,
     videoUrl,
     solidColor,
     backgroundMode,
@@ -170,9 +249,24 @@ export function DynamicContent({ children }: { children: ReactNode }) {
   ]);
 
   return (
-    <>
+    <WallpaperPreviewContext.Provider
+      value={pathname === "/" && imageUrl ? {
+        open: showPreview,
+        status: previewImage ? "ready" : matchingWallpaper ? "unavailable" : "loading",
+      } : null}>
       <style>{dynamicStyles}</style>
-      <div className="fade-in">{children}</div>
-    </>
+      <div className="wallpaper-preview-content" data-preview={previewOpen} inert={previewOpen}>
+        <div className="fade-in">{children}</div>
+      </div>
+      {preview.image && (
+        <WallpaperPreview
+          image={preview.image}
+          backgroundImage={backgroundImage}
+          alignment={bgAlignment}
+          open={previewOpen}
+          onClose={closePreview}
+        />
+      )}
+    </WallpaperPreviewContext.Provider>
   );
 }

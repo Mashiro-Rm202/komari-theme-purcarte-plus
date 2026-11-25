@@ -63,6 +63,7 @@ jobs:
           ZIP_NAME="komari-theme-purcarte-plus-beta.zip"
 
           mkdir -p "$PACKAGE_DIR"
+          cp LICENSE "$PACKAGE_DIR/"
           cp preview.png "$PACKAGE_DIR/"
           cp komari-theme.json "$PACKAGE_DIR/"
           cp -r dist "$PACKAGE_DIR/"

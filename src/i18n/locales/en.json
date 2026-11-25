@@ -1,4 +1,14 @@
 {
+  "wallpaperPreview": {
+    "open": "View background wallpaper",
+    "loading": "Loading wallpaper",
+    "unavailable": "Wallpaper unavailable",
+    "zoomOut": "Zoom out",
+    "zoomIn": "Zoom in",
+    "reset": "Reset wallpaper view",
+    "download": "Download wallpaper",
+    "close": "Back to dashboard"
+  },
   "about": {
     "ai": "The development process of the Komari project has been assisted by artificial intelligence tools. These tools are used for tasks such as code generation, refactoring, and debugging to improve development efficiency and code quality. All AI-generated code and suggestions have been reviewed and validated by human developers.",
     "open_source": "Komari is open source under the MIT license and is built using the following open source software:",

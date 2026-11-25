@@ -1,4 +1,14 @@
 {
+  "wallpaperPreview": {
+    "open": "查看背景壁纸",
+    "loading": "正在加载壁纸",
+    "unavailable": "壁纸暂不可用",
+    "zoomOut": "缩小壁纸",
+    "zoomIn": "放大壁纸",
+    "reset": "还原壁纸位置",
+    "download": "下载壁纸",
+    "close": "返回首页"
+  },
   "about": {
     "ai": "Komari 项目的开发过程得到了人工智能工具的辅助。这些工具被用于执行代码生成、重构和调试等任务，以提高开发效率和代码质量。所有由 AI 生成的代码和建议都经过了人类开发者的审查与验证。",
     "open_source": "Komari 基于 MIT 协议开源，并使用了以下开源软件构建：",

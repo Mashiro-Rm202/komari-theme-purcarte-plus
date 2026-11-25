@@ -326,8 +326,8 @@ export const AppContent = () => {
       accentColor={color}
       scaling="110%"
       style={{ backgroundColor: "transparent" }}>
-      <Toaster />
       <DynamicContent>
+        <Toaster />
         <div
           className={`main-content-layer grid h-dvh transition-all duration-300 ${
             isSettingsOpen && !isMobile

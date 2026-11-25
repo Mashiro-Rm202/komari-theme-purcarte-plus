@@ -231,6 +231,94 @@ body[data-scroll-locked] {
   animation: fadeIn 0.5s ease-out;
 }
 
+:root { --wallpaper-fade-duration: 540ms; }
+
+.wallpaper-preview-content {
+  opacity: 1;
+  transition: opacity var(--wallpaper-fade-duration) ease-in-out;
+}
+
+.wallpaper-preview-content[data-preview="true"] {
+  opacity: 0;
+  pointer-events: none;
+}
+
+.wallpaper-preview {
+  position: fixed;
+  inset: 0;
+  z-index: 1000;
+  opacity: 0;
+  visibility: hidden;
+  pointer-events: none;
+  transition: opacity var(--wallpaper-fade-duration) ease-in-out,
+    visibility 0s linear var(--wallpaper-fade-duration);
+}
+
+.wallpaper-preview[data-open="true"] {
+  opacity: 1;
+  visibility: visible;
+  pointer-events: auto;
+  transition-delay: 0s;
+}
+
+#image-background[data-wallpaper-adjusted] {
+  background-size: var(--wallpaper-view-size) !important;
+  background-position: var(--wallpaper-view-position) !important;
+}
+
+.wallpaper-preview-surface {
+  position: absolute;
+  inset: 0;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+
+.wallpaper-preview-surface:active {
+  cursor: grabbing;
+}
+
+.wallpaper-preview-actions {
+  position: absolute;
+  top: max(0.85rem, env(safe-area-inset-top));
+  right: max(0.85rem, env(safe-area-inset-right));
+  display: flex;
+  gap: 0.4rem;
+  padding: 0.25rem;
+  border: 1px solid rgb(255 255 255 / 24%);
+  border-radius: 0.8rem;
+  background: rgb(24 25 32 / 68%);
+  color: #fff;
+  backdrop-filter: blur(12px);
+}
+
+.wallpaper-preview-action {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  min-width: 2.5rem;
+  min-height: 2.5rem;
+  padding: 0.5rem 0.65rem;
+  border-radius: 0.55rem;
+  font-size: 0.875rem;
+  text-decoration: none;
+  color: inherit;
+  cursor: pointer;
+}
+
+.wallpaper-preview-action:hover, .wallpaper-preview-action:focus-visible {
+  background: rgb(255 255 255 / 16%);
+}
+
+@media (max-width: 360px) {
+  .wallpaper-preview-action span { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .wallpaper-preview, .wallpaper-preview-content { transition: none; }
+}
+
 /* 主内容层隔离：将服务器卡片实时更新的重绘限制在此层内，
    避免触发兄弟增强组件的 backdrop-filter 重合成导致闪烁 */
 .main-content-layer {

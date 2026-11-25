@@ -14,12 +14,15 @@ import {
   Activity,
   DollarSign,
   Globe,
+  Image as ImageIcon,
 } from "lucide-react";
-import { forwardRef, useEffect, useState } from "react";
+import { forwardRef, useContext, useEffect, useState } from "react";
+import { useTranslation } from "react-i18next";
 import { useLocation, useNavigate } from "react-router-dom";
 import { useAppConfig } from "@/config";
 import { useTheme } from "@/hooks/useTheme";
 import { useIsMobile } from "@/hooks/useMobile";
+import { WallpaperPreviewContext } from "@/contexts/WallpaperPreviewContext";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -410,6 +413,8 @@ const SearchBar = ({
 };
 
 export const Header = forwardRef<HTMLElement, HeaderProps>((props, ref) => {
+  const wallpaper = useContext(WallpaperPreviewContext);
+  const { t } = useTranslation();
   const {
     isPrivate,
     searchTerm,
@@ -474,6 +479,17 @@ export const Header = forwardRef<HTMLElement, HeaderProps>((props, ref) => {
             )}
 
           <div className="flex shrink-0 items-center space-x-2">
+            {wallpaper && (
+              <Button
+                variant="ghost"
+                size="icon"
+                aria-label={t("wallpaperPreview.open")}
+                aria-disabled={wallpaper.status !== "ready"}
+                title={t(`wallpaperPreview.${wallpaper.status === "ready" ? "open" : wallpaper.status}`)}
+                onClick={wallpaper.status === "ready" ? wallpaper.open : undefined}>
+                <ImageIcon className="size-5 text-primary" aria-hidden="true" />
+              </Button>
+            )}
             {isMobile ? (
               <>
                 {!isSubPage && (
